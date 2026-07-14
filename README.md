@@ -67,7 +67,7 @@ Responses are wrapped in the project's `ApiResponse` DTO.
 - Controllers: [src/main/java/dev/luhwani/exchangerateapi/controller](src/main/java/dev/luhwani/exchangerateapi/controller)
 
 ## Development notes
-- Exchange rate providers live under `client.impl` (for example `FrankFurtherExchangeRateProvider`).
+- Exchange rate providers live under `client.impl` (for example `FrankFurterExchangeRateProvider`).
 - Service logic is in `ExchangeRateService`.
 
 ## Planned Features

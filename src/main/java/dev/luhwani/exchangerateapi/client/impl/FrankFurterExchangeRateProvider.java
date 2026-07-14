@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -15,7 +16,7 @@ import dev.luhwani.exchangerateapi.dto.ApiResponse;
 import dev.luhwani.exchangerateapi.exception.RateProviderException;
 
 @Component
-public class FrankFurtherExchangeRateProvider implements ExchangeRateProvider {
+public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
 
     private record FrankfurterRateResponse(
             String date,
@@ -26,23 +27,26 @@ public class FrankFurtherExchangeRateProvider implements ExchangeRateProvider {
 
     private record FrankfurterErrorResponse(
             Integer status,
-            String message
-            ) {
+            String message) {
     }
 
     private final RestClient restClient;
 
-    public FrankFurtherExchangeRateProvider(RestClient restClient) {
+    @Value("${app.provider.frankfurter.base-url}")
+    private String baseUrl;
+
+    public FrankFurterExchangeRateProvider(RestClient restClient) {
         this.restClient = restClient;
     }
 
     /**
      * Returns a list of exchange rates
+     * 
      * @throws RateProviderException if the provider returns an error
      */
     @Override
     public List<ApiResponse<?>> fetchRate(String currency) {
-        String url = "https://api.frankfurter.dev/v2/rates?base=" + currency;
+        String url = baseUrl + "/v2/rates?base=" + currency;
 
         try {
             List<FrankfurterRateResponse> externalRates = restClient.get()
