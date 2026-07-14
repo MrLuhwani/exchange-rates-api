@@ -1,0 +1,73 @@
+package dev.luhwani.exchangerateapi.client.impl;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.springframework.core.ParameterizedTypeReference;
+import org.springframework.stereotype.Component;
+import org.springframework.web.client.RestClient;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
+
+import dev.luhwani.exchangerateapi.client.ExchangeRateProvider;
+import dev.luhwani.exchangerateapi.dto.ApiResponse;
+import dev.luhwani.exchangerateapi.exception.RateProviderException;
+
+@Component
+public class FrankFurtherExchangeRateProvider implements ExchangeRateProvider {
+
+    private record FrankfurterRateResponse(
+            String date,
+            String base,
+            String quote,
+            BigDecimal rate) {
+    }
+
+    private record FrankfurterErrorResponse(
+            Integer status,
+            String message
+            ) {
+    }
+
+    private final RestClient restClient;
+
+    public FrankFurtherExchangeRateProvider(RestClient restClient) {
+        this.restClient = restClient;
+    }
+
+    /**
+     * Returns a list of exchange rates
+     * @throws RateProviderException if the provider returns an error
+     */
+    @Override
+    public List<ApiResponse<?>> fetchRate(String currency) {
+        String url = "https://api.frankfurter.dev/v2/rates?base=" + currency;
+
+        try {
+            List<FrankfurterRateResponse> externalRates = restClient.get()
+                    .uri(url)
+                    .retrieve()
+                    .body(new ParameterizedTypeReference<List<FrankfurterRateResponse>>() {
+                    });
+
+            if (externalRates == null || externalRates.isEmpty()) {
+                throw new RateProviderException("Provider returned an empty response for currency " + currency);
+            }
+            return externalRates.stream()
+                    .map(this::convertToApiResponse)
+                    .collect(Collectors.toList());
+        } catch (RestClientResponseException e) {
+            FrankfurterErrorResponse error = e.getResponseBodyAs(FrankfurterErrorResponse.class);
+            String errorMessage = (error != null) ? error.message() : "Unknown error from provider";
+            throw new RateProviderException(errorMessage);
+        } catch (RestClientException e) {
+            throw new RateProviderException("Could not get response for " + currency);
+        }
+    }
+
+    private ApiResponse<FrankfurterRateResponse> convertToApiResponse(FrankfurterRateResponse target) {
+        return ApiResponse.success(target);
+    }
+
+}
