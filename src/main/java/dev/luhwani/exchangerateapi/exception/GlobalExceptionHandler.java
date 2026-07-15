@@ -26,7 +26,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleRateProviderException(RateProviderException ex,
             HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ApiResponse.failure(List.of(Map.of(
-                "statusCode", HttpStatus.BAD_GATEWAY,
+                "statusCode", HttpStatus.BAD_GATEWAY.value(),
                 "message", ex.getMessage(),
                 "path", request.getRequestURI()))));
     }
@@ -38,7 +38,7 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ApiResponse<Void>> handleIllegalArgumentException(IllegalArgumentException ex,
             HttpServletRequest request) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.failure(List.of(Map.of(
-                "statusCode", HttpStatus.BAD_REQUEST,
+                "statusCode", HttpStatus.BAD_REQUEST.value(),
                 "message", ex.getMessage(),
                 "path", request.getRequestURI()))));
     }

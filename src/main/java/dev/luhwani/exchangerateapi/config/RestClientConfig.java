@@ -11,8 +11,7 @@ import org.springframework.web.client.RestTemplate;
 @Configuration
 public class RestClientConfig {
      
-    @Bean
-    public RestClient restClient(RestTemplateBuilder builder) {
+    @Bean RestClient restClient(RestTemplateBuilder builder) {
         RestTemplate restTemplate = builder
                 .connectTimeout(Duration.ofSeconds(3))
                 .readTimeout(Duration.ofSeconds(5))

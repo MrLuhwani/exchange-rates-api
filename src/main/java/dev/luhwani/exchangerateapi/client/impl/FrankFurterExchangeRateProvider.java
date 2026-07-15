@@ -18,25 +18,28 @@ import dev.luhwani.exchangerateapi.exception.RateProviderException;
 @Component
 public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
 
-    private record FrankfurterRateResponse(
+    record FrankfurterRateResponse(
             String date,
             String base,
             String quote,
             BigDecimal rate) {
     }
 
-    private record FrankfurterErrorResponse(
+    record FrankfurterErrorResponse(
             Integer status,
             String message) {
     }
 
     private final RestClient restClient;
 
-    @Value("${app.provider.frankfurter.base-url}")
     private String baseUrl;
 
-    public FrankFurterExchangeRateProvider(RestClient restClient) {
+    public FrankFurterExchangeRateProvider(
+            RestClient restClient,
+            @Value("${app.provider.frankfurter.base-url}") String baseUrl) {
+
         this.restClient = restClient;
+        this.baseUrl = baseUrl;
     }
 
     /**
@@ -47,7 +50,6 @@ public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
     @Override
     public List<ApiResponse<?>> fetchRate(String currency) {
         String url = baseUrl + "/v2/rates?base=" + currency;
-
         try {
             List<FrankfurterRateResponse> externalRates = restClient.get()
                     .uri(url)
