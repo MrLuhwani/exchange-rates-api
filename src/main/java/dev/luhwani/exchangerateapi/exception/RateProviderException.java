@@ -9,4 +9,8 @@ public class RateProviderException extends RuntimeException {
         super(message);
     }
 
+    public RateProviderException(String message, Throwable cause) {
+        super(message, cause);
+    }
+
 }
