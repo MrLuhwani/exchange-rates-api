@@ -1,6 +1,7 @@
 package dev.luhwani.exchangerateapi.controller;
 
 import java.util.List;
+import java.util.regex.Pattern;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -19,6 +20,8 @@ import dev.luhwani.exchangerateapi.service.ExchangeRateService;
 @RequestMapping("${app.api.base-url}")
 public class ExchangeRateController {
 
+    private static final Pattern CURRENCY_CODE_PATTERN = Pattern.compile("^[A-Za-z]{3}$");
+
     private final ExchangeRateService exchangeRateService;
 
     public ExchangeRateController(ExchangeRateService exchangeRateService) {
@@ -36,7 +39,10 @@ public class ExchangeRateController {
         if (currency.length() != 3) {
             throw new IllegalArgumentException("Currency code must be 3 characters long");
         }
-        return ResponseEntity.ok(exchangeRateService.getRates(currency));
+        if (!CURRENCY_CODE_PATTERN.matcher(currency).matches()) {
+            throw new IllegalArgumentException("Currency code must contain only letters");
+        }
+        return ResponseEntity.ok(exchangeRateService.getRates(currency.toUpperCase()));
     }
     
     
