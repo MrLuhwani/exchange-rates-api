@@ -27,8 +27,10 @@ class FrankFurterExchangeRateProviderTest {
         private FrankFurterExchangeRateProvider provider;
 
         /**
-         * Sets up the test environment by starting a WireMock server and creating an instance of
-         * {@link FrankFurterExchangeRateProvider}. It also sets up the required dependencies for the provider.
+         * Sets up the test environment by starting a WireMock server and creating an
+         * instance of
+         * {@link FrankFurterExchangeRateProvider}. It also sets up the required
+         * dependencies for the provider.
          * 
          */
         @BeforeEach
@@ -46,76 +48,69 @@ class FrankFurterExchangeRateProviderTest {
                 wireMockServer.stop();
         }
 
-        /**
-         * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method returns successful responses when the
-         * API returns valid data.
-         */
-    @Test
-        void fetchRate_returnsSuccessfulResponses() {
-                wireMockServer.stubFor(get(urlEqualTo("/v2/rates?base=USD"))
-                        .willReturn(okJson("""
-                                [
-                                        {
-                                                "date":"2026-07-13",
-                                                "base":"USD",
-                                                "quote":"EUR",
-                                                "rate":0.92
-                                        },
-                                        {
-                                                "date":"2026-07-13",
-                                                "base":"USD",
-                                                "quote":"GBP",
-                                                "rate":0.79
-                                        }
-                                ]
-                                """)));
-
-                List<ApiResponse<?>> result = provider.fetchRate("USD");
-                assertThat(result).hasSize(2);
-                assertThat(result).allSatisfy(r -> assertThat(r.success()).isTrue());
-        }
-
-        /**
-         * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method builds the correct URL for the API request.
-         * Mocks an empty response from the API and verifies that the request URL is correct.
-         */
         @Test
-        void fetchRate_buildsCorrectUrl() {
+        void fetchRate_returnsSuccessfulResponseForTwoCurrencies() {
+                wireMockServer.stubFor(get(urlEqualTo("/v2/rate/USD/EUR"))
+                                .willReturn(okJson("""
+                                                {
+                                                  "date":"2025-01-01",
+                                                  "base":"USD",
+                                                  "quote":"EUR",
+                                                  "rate":0.91
+                                                }
+                                                """)));
 
-                wireMockServer.stubFor(get(anyUrl())
-                                .willReturn(okJson("[]")));
-
-                assertThatThrownBy(() -> provider.fetchRate("JPY"))
-                                .isInstanceOf(RateProviderException.class);
-
-                wireMockServer.verify(
-                                getRequestedFor(
-                                                urlEqualTo("/v2/rates?base=JPY")));
+                List<ApiResponse<?>> result = provider.fetchRate("USD", "EUR");
+                assertThat(result).hasSize(1);
+                assertThat(result.getFirst().success()).isTrue();
         }
 
-        /**
-         * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method throws a {@link RateProviderException}
-         * when the API returns an empty list.
-         */
+        @Test
+        void fetchRate_returnsSuccessfulResponseForSingleCurrency() {
+                wireMockServer.stubFor(get(urlEqualTo("/v2/rates?base=USD"))
+                                .willReturn(okJson("""
+                                                [
+                                                  {
+                                                    "date":"2025-01-01",
+                                                    "base":"USD",
+                                                    "quote":"EUR",
+                                                    "rate":0.91
+                                                  },
+                                                  {
+                                                    "date":"2025-01-01",
+                                                    "base":"USD",
+                                                    "quote":"GBP",
+                                                    "rate":0.78
+                                                  }
+                                                ]
+                                                """)));
+
+                List<ApiResponse<?>> result = provider.fetchRate("USD", "");
+                assertThat(result).hasSize(2);
+                assertThat(result).extracting(ApiResponse::success).containsOnly(true);
+        }
+
         @Test
         void fetchRate_whenEmptyList_throwsException() {
 
                 wireMockServer.stubFor(get(anyUrl())
                                 .willReturn(okJson("[]")));
 
-                assertThatThrownBy(() -> provider.fetchRate("USD"))
+                assertThatThrownBy(() -> provider.fetchRate("USD", ""))
                                 .isInstanceOf(RateProviderException.class)
                                 .hasMessageContaining("empty response");
         }
 
         /**
-         * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method throws a {@link RateProviderException}
-         * with the correct error message when the API returns a 404 status code. Mocks a 404 response from the API and verifies that
+         * Tests that the
+         * {@link FrankFurterExchangeRateProvider#fetchRate(String, String)} method
+         * throws a {@link RateProviderException}
+         * with the correct error message when the API returns a 404 status code. Mocks
+         * a 404 response from the API and verifies that
          * the exception is thrown with the expected message.
          */
         @Test
         void fetchRate_when404_returnsProviderMessage() {
-
                 wireMockServer.stubFor(get(anyUrl())
                                 .willReturn(aResponse()
                                                 .withStatus(404)
@@ -127,7 +122,7 @@ class FrankFurterExchangeRateProviderTest {
                                                                 }
                                                                 """)));
 
-                assertThatThrownBy(() -> provider.fetchRate("ABC"))
+                assertThatThrownBy(() -> provider.fetchRate("ABC", "EUR"))
                                 .isInstanceOf(RateProviderException.class)
                                 .hasMessage("Currency not found");
         }
@@ -179,7 +174,7 @@ class FrankFurterExchangeRateProviderTest {
 
                 wireMockServer.stop();
 
-                assertThatThrownBy(() -> provider.fetchRate("USD"))
+                assertThatThrownBy(() -> provider.fetchRate("USD", "EUR"))
                                 .isInstanceOf(RateProviderException.class)
                                 .hasMessageContaining("Could not get response");
         }

@@ -29,7 +29,7 @@ public class HomeController {
                         "action", "GET",
                         "params","currency (optional, default: NGN)"));
         Map<String, Object> links = Map.of("apiLinks", uris);
-        ApiResponse<?> response = ApiResponse.success(links);
+        ApiResponse<?> response = ApiResponse.of(links);
 
         return ResponseEntity.ok().contentType(MediaType.APPLICATION_JSON).body(response);
     }
