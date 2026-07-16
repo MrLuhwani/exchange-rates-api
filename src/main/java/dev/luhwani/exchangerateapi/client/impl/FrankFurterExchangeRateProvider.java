@@ -3,6 +3,7 @@ package dev.luhwani.exchangerateapi.client.impl;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -20,6 +21,13 @@ import dev.luhwani.exchangerateapi.exception.RateProviderException;
 @Component
 public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
 
+    /**
+     * shape of api responses from FrankFurter
+     * @param date
+     * @param base
+     * @param quote
+     * @param rate
+     */
     record FrankfurterRateResponse(
             String date,
             String base,
@@ -27,6 +35,12 @@ public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
             BigDecimal rate) {
     }
 
+    /**
+     * 
+     * shape of api responses from FrankFurter if an error occurs
+     * @param status
+     * @param message
+     */
     record FrankfurterErrorResponse(
             Integer status,
             String message) {
@@ -44,28 +58,38 @@ public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
         this.baseUrl = baseUrl;
     }
 
-    /**
-     * Returns a list of exchange rates
-     * 
-     * @throws RateProviderException if the provider returns an error
-     */
     @Override
-    public List<ApiResponse<?>> fetchRate(String currency) {
-        URI url = UriComponentsBuilder.fromUriString(baseUrl)
-                .path("/v2/rates")
-                .queryParam("base", currency)
-                .build()
-                .encode()
-                .toUri();
+    public List<ApiResponse<?>> fetchRate(String currencyA, String currencyB) {
         try {
-            List<FrankfurterRateResponse> externalRates = restClient.get()
-                    .uri(url)
-                    .retrieve()
-                    .body(new ParameterizedTypeReference<List<FrankfurterRateResponse>>() {
-                    });
-
+            URI url;
+            List<FrankfurterRateResponse> externalRates;
+            if (currencyB.isEmpty()) {
+                url = UriComponentsBuilder.fromUriString(baseUrl)
+                        .path("/v2/rates")
+                        .queryParam("base", currencyA)
+                        .build()
+                        .encode()
+                        .toUri();
+                externalRates = restClient.get()
+                        .uri(url)
+                        .retrieve()
+                        .body(new ParameterizedTypeReference<List<FrankfurterRateResponse>>() {
+                        });
+            } else {
+                url = UriComponentsBuilder.fromUriString(baseUrl)
+                        .path("/v2/rate/{from}/{to}")
+                        .encode()
+                        .buildAndExpand(currencyA, currencyB)
+                        .toUri();
+                FrankfurterRateResponse externalRate = restClient.get()
+                        .uri(url)
+                        .retrieve()
+                        .body(FrankfurterRateResponse.class);
+                externalRates = List.of(externalRate);
+            }
             if (externalRates == null || externalRates.isEmpty()) {
-                throw new RateProviderException("Provider returned an empty response for currency " + currency);
+                throw new RateProviderException(
+                        "Provider returned an empty response for /" + currencyA + "/" + currencyB);
             }
             return externalRates.stream()
                     .map(this::convertToApiResponse)
@@ -75,12 +99,23 @@ public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
             String errorMessage = (error != null) ? error.message() : "Unknown error from provider";
             throw new RateProviderException(errorMessage);
         } catch (RestClientException e) {
-            throw new RateProviderException("Could not get response for " + currency);
+            System.out.println(e.getMessage());
+            throw new RateProviderException("Could not get response for /" + currencyA + "/" + currencyB);
         }
     }
 
-    private ApiResponse<FrankfurterRateResponse> convertToApiResponse(FrankfurterRateResponse target) {
-        return ApiResponse.success(target);
+    /**
+     * Helper method to convert FrankFurtherResponses to our own api response
+     * @param target 
+     * @return ApiResponse
+     */
+    private ApiResponse<Map<String, Object>> convertToApiResponse(FrankfurterRateResponse target) {
+        Map<String, Object> data = Map.of(
+            "date", target.date(),
+            "base", target.base(),
+            "quote", target.quote(),
+            "rate", target.rate());
+        return ApiResponse.of(data);
     }
 
 }

@@ -1,13 +1,12 @@
 package dev.luhwani.exchangerateapi.service;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.times;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -22,12 +21,12 @@ import dev.luhwani.exchangerateapi.exception.RateProviderException;
 /**
  * Pure unit tests for {@link ExchangeRateService}.
  *
- * The service just delegates requests to the provider, so these tests focus on making sure
+ * The exchangeRateService just delegates requests to the exchangeRateProvider, so these tests focus on making sure
  * it
  * <p>
  * (a) passes the currency through untouched and
  * <p>
- * (b) propagates whatever the provider returns or throws, without swallowing anything.
+ * (b) propagates whatever the exchangeRateProvider returns or throws, without swallowing anything.
  * 
  */
 @ExtendWith(MockitoExtension.class)
@@ -44,38 +43,49 @@ class ExchangeRateServiceTest {
     }
 
     @Test
-    void getRates_delegatesToProviderWithSameCurrency() {
-        String currency = "USD";
-        List<ApiResponse<?>> providerResponse = List.of(ApiResponse.success("some-rate"));
-        when(exchangeRateProvider.fetchRate(currency)).thenReturn(providerResponse);
-
-        List<ApiResponse<?>> result = exchangeRateService.getRates(currency);
-
-        assertThat(result).isSameAs(providerResponse);
-        verify(exchangeRateProvider, times(1)).fetchRate(eq(currency));
+    void getRates_returnsAllRatesWhenTargetCurrencyMissing() {
+        ApiResponse<String> response = ApiResponse.of("dummy");
+        when(exchangeRateProvider.fetchRate("USD", "")).thenReturn(List.of(response));
+        exchangeRateService.getRates("usd", Optional.empty());
+        verify(exchangeRateProvider).fetchRate("USD", "");
     }
 
     @Test
-    void getRates_returnsEmptyListWhenProviderReturnsEmptyList() {
-        when(exchangeRateProvider.fetchRate(anyString())).thenReturn(List.of());
-
-        List<ApiResponse<?>> result = exchangeRateService.getRates("EUR");
-
-        assertThat(result).isEmpty();
+    void getRates_shouldReturnRateForCurrencyPair() {
+        ApiResponse<String> response = ApiResponse.of("dummy");
+        when(exchangeRateProvider.fetchRate("USD", "EUR")).thenReturn(List.of(response));
+        List<ApiResponse<?>> result = exchangeRateService.getRates("usd", Optional.of("eur"));
+        assertThat(result).containsExactly(response);
+        verify(exchangeRateProvider).fetchRate("USD", "EUR");
     }
 
     @Test
     void getRates_propagatesProviderExceptionUnchanged() {
-        when(exchangeRateProvider.fetchRate("GBP"))
-                .thenThrow(new RateProviderException("provider is down"));
+        when(exchangeRateProvider.fetchRate("GBP","AED"))
+                .thenThrow(new RateProviderException("exchangeRateProvider is down"));
 
         try {
-            exchangeRateService.getRates("GBP");
+            exchangeRateService.getRates("GBP", Optional.of("aed"));
         } catch (RateProviderException ex) {
-            assertThat(ex.getMessage()).isEqualTo("provider is down");
+            assertThat(ex.getMessage()).isEqualTo("exchangeRateProvider is down");
             return;
         }
         throw new AssertionError("Expected RateProviderException to propagate");
+    }
+
+    @Test
+    void getRates_shouldRejectInvalidTargetCurrency() {
+        assertThatThrownBy(() ->
+                exchangeRateService.getRates("USD", Optional.of("EU")))
+                .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    @Test
+    void getRates_shouldRejectInvalidBaseCurrency() {
+        assertThatThrownBy(() ->
+                exchangeRateService.getRates("USDA", Optional.empty()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("3 characters");
     }
 
 }
