@@ -6,10 +6,8 @@ import java.util.List;
 /**
  * 
  * General shape of all responses from our API
- * @param success
- * @param timeStamp
- * @param data
- * @param errors
+ * @param data for successful API response
+ * @param errors for failed api responses
  */
 public record ApiResponse<T>(
         boolean success,
@@ -17,7 +15,7 @@ public record ApiResponse<T>(
         T data,
         List<Object> errors) {
 
-    public static <T> ApiResponse<T> success(T data) {
+    public static <T> ApiResponse<T> of(T data) {
         return new ApiResponse<>(true, Instant.now(), data, null);
     }
 
