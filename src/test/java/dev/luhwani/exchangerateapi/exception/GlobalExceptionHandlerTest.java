@@ -76,5 +76,36 @@ class GlobalExceptionHandlerTest {
 
         assertThat(response.getBody().errors()).hasSize(1);
     }
+
+    @Test
+    void handleUnexpectedException_returns500WithGenericMessageAndPath() {
+        when(request.getRequestURI()).thenReturn("/api/v1/rates");
+
+        ResponseEntity<ApiResponse<Void>> response = handler
+                .handleUnexpectedException(new RuntimeException("boom"), request);
+
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR);
+        ApiResponse<Void> body = response.getBody();
+        assertThat(body).isNotNull();
+        assertThat(body.success()).isFalse();
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> error = (Map<String, Object>) body.errors().get(0);
+        assertThat(error.get("statusCode")).isEqualTo(HttpStatus.INTERNAL_SERVER_ERROR.value());
+        assertThat(error.get("message")).isEqualTo("An unexpected error occurred");
+        assertThat(error.get("path")).isEqualTo("/api/v1/rates");
+    }
+
+    @Test
+    void handleException_withNullMessage_fallsBackToReasonPhrase() {
+        when(request.getRequestURI()).thenReturn("/api/v1/rates");
+
+        ResponseEntity<ApiResponse<Void>> response = handler
+                .handleIllegalArgumentException(new IllegalArgumentException(), request);
+
+        @SuppressWarnings("unchecked")
+        Map<String, Object> error = (Map<String, Object>) response.getBody().errors().get(0);
+        assertThat(error.get("message")).isEqualTo(HttpStatus.BAD_REQUEST.getReasonPhrase());
+    }
 }
 

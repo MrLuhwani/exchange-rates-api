@@ -144,7 +144,52 @@ class FrankFurterExchangeRateProviderTest {
 
                 assertThatThrownBy(() -> provider.fetchRate("USD"))
                                 .isInstanceOf(RateProviderException.class)
-                                .hasMessageContaining("Could not get response");
+                                .hasMessageContaining("Could not get response")
+                                .hasCauseInstanceOf(RestClientException.class);
+        }
+
+        /**
+         * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method preserves the underlying
+         * {@link RestClientException} as the cause when the provider returns an error status, so the root cause is
+         * not silently swallowed.
+         */
+        @Test
+        void fetchRate_when404_preservesCause() {
+
+                wireMockServer.stubFor(get(anyUrl())
+                                .willReturn(aResponse()
+                                                .withStatus(404)
+                                                .withHeader("Content-Type", "application/json")
+                                                .withBody("""
+                                                                {
+                                                                  "status":404,
+                                                                  "message":"Currency not found"
+                                                                }
+                                                                """)));
+
+                assertThatThrownBy(() -> provider.fetchRate("ABC"))
+                                .isInstanceOf(RateProviderException.class)
+                                .cause()
+                                .isInstanceOf(RestClientException.class);
+        }
+
+        /**
+         * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method falls back to a generic
+         * message when the provider returns an error status with a body that cannot be mapped to the expected
+         * error shape.
+         */
+        @Test
+        void fetchRate_whenErrorBodyUnparseable_returnsGenericMessage() {
+
+                wireMockServer.stubFor(get(anyUrl())
+                                .willReturn(aResponse()
+                                                .withStatus(500)
+                                                .withHeader("Content-Type", "text/plain")
+                                                .withBody("not-json")));
+
+                assertThatThrownBy(() -> provider.fetchRate("USD"))
+                                .isInstanceOf(RateProviderException.class)
+                                .hasMessage("Unknown error from provider");
         }
 
 }

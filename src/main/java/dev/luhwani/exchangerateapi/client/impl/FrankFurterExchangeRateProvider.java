@@ -4,6 +4,8 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.stream.Collectors;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.ParameterizedTypeReference;
 import org.springframework.stereotype.Component;
@@ -17,6 +19,8 @@ import dev.luhwani.exchangerateapi.exception.RateProviderException;
 
 @Component
 public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
+
+    private static final Logger log = LoggerFactory.getLogger(FrankFurterExchangeRateProvider.class);
 
     record FrankfurterRateResponse(
             String date,
@@ -64,12 +68,26 @@ public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
                     .map(this::convertToApiResponse)
                     .collect(Collectors.toList());
         } catch (RestClientResponseException e) {
-            FrankfurterErrorResponse error = e.getResponseBodyAs(FrankfurterErrorResponse.class);
-            String errorMessage = (error != null) ? error.message() : "Unknown error from provider";
-            throw new RateProviderException(errorMessage);
+            String errorMessage = extractErrorMessage(e);
+            log.warn("Provider returned error status {} for currency {}: {}",
+                    e.getStatusCode(), currency, errorMessage, e);
+            throw new RateProviderException(errorMessage, e);
         } catch (RestClientException e) {
-            throw new RateProviderException("Could not get response for " + currency);
+            log.warn("Could not reach exchange rate provider for currency {}", currency, e);
+            throw new RateProviderException("Could not get response for " + currency, e);
         }
+    }
+
+    private String extractErrorMessage(RestClientResponseException e) {
+        try {
+            FrankfurterErrorResponse error = e.getResponseBodyAs(FrankfurterErrorResponse.class);
+            if (error != null && error.message() != null && !error.message().isBlank()) {
+                return error.message();
+            }
+        } catch (RestClientException ex) {
+            log.debug("Failed to deserialize provider error body", ex);
+        }
+        return "Unknown error from provider";
     }
 
     private ApiResponse<FrankfurterRateResponse> convertToApiResponse(FrankfurterRateResponse target) {
