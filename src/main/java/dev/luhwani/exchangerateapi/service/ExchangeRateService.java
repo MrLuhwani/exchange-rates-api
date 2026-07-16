@@ -5,6 +5,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Service;
 
@@ -19,6 +20,8 @@ import dev.luhwani.exchangerateapi.dto.ApiResponse;
  */
 @Service
 public class ExchangeRateService {
+
+    private static final Pattern CURRENCY_CODE_PATTERN = Pattern.compile("^[A-Za-z]{3}$");
 
     private final ExchangeRateProvider exchangeRateProvider;
 
@@ -60,6 +63,9 @@ public class ExchangeRateService {
     private void validateCurrency(String currency) {
         if (currency.length() != 3) {
             throw new IllegalArgumentException("Currency code must be 3 characters long");
+        }
+        if (!CURRENCY_CODE_PATTERN.matcher(currency).matches()) {
+            throw new IllegalArgumentException("Currency code must contain only letters");
         }
     }
     

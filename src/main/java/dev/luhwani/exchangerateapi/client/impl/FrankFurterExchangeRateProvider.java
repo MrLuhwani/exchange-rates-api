@@ -1,6 +1,7 @@
 package dev.luhwani.exchangerateapi.client.impl;
 
 import java.math.BigDecimal;
+import java.net.URI;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -11,6 +12,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
+import org.springframework.web.util.UriComponentsBuilder;
 
 import dev.luhwani.exchangerateapi.client.ExchangeRateProvider;
 import dev.luhwani.exchangerateapi.dto.ApiResponse;
@@ -59,17 +61,26 @@ public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
     @Override
     public List<ApiResponse<?>> fetchRate(String currencyA, String currencyB) {
         try {
-            String url;
+            URI url;
             List<FrankfurterRateResponse> externalRates;
             if (currencyB.isEmpty()) {
-                url = baseUrl + "/v2/rates?base=" + currencyA;
+                url = UriComponentsBuilder.fromUriString(baseUrl)
+                        .path("/v2/rates")
+                        .queryParam("base", currencyA)
+                        .build()
+                        .encode()
+                        .toUri();
                 externalRates = restClient.get()
                         .uri(url)
                         .retrieve()
                         .body(new ParameterizedTypeReference<List<FrankfurterRateResponse>>() {
                         });
             } else {
-                url = baseUrl + "/v2/rate/" + currencyA + "/" + currencyB;
+                url = UriComponentsBuilder.fromUriString(baseUrl)
+                        .path("/v2/rate/{from}/{to}")
+                        .encode()
+                        .buildAndExpand(currencyA, currencyB)
+                        .toUri();
                 FrankfurterRateResponse externalRate = restClient.get()
                         .uri(url)
                         .retrieve()

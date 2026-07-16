@@ -141,7 +141,7 @@ class FrankFurterExchangeRateProviderTest {
                                                 .withHeader("Content-Type", "application/json")
                                                 .withBody("null")));
 
-                assertThatThrownBy(() -> provider.fetchRate("USD"))
+                assertThatThrownBy(() -> provider.fetchRate("USD", ""))
                                 .isInstanceOf(RateProviderException.class)
                                 .hasMessageContaining("empty response");
         }
@@ -159,7 +159,7 @@ class FrankFurterExchangeRateProviderTest {
                                 .willReturn(aResponse()
                                                 .withStatus(500)));
 
-                assertThatThrownBy(() -> provider.fetchRate("USD"))
+                assertThatThrownBy(() -> provider.fetchRate("USD", ""))
                                 .isInstanceOf(RateProviderException.class)
                                 .hasMessage("Unknown error from provider");
         }
