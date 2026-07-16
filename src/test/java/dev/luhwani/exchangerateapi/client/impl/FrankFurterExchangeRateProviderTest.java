@@ -132,6 +132,43 @@ class FrankFurterExchangeRateProviderTest {
                                 .hasMessage("Currency not found");
         }
 
+        /**
+         * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method throws a
+         * {@link RateProviderException} when the provider responds with a {@code null} body (as
+         * opposed to an empty list). This covers the {@code externalRates == null} branch.
+         */
+        @Test
+        void fetchRate_whenBodyIsNull_throwsException() {
+
+                wireMockServer.stubFor(get(anyUrl())
+                                .willReturn(aResponse()
+                                                .withStatus(200)
+                                                .withHeader("Content-Type", "application/json")
+                                                .withBody("null")));
+
+                assertThatThrownBy(() -> provider.fetchRate("USD"))
+                                .isInstanceOf(RateProviderException.class)
+                                .hasMessageContaining("empty response");
+        }
+
+        /**
+         * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method falls back to a
+         * generic error message when the provider returns an error status with a body that cannot be
+         * parsed into an error object (so {@code getResponseBodyAs} yields {@code null}). This covers the
+         * {@code error == null} branch of the error handler.
+         */
+        @Test
+        void fetchRate_whenErrorBodyIsUnparseable_returnsUnknownErrorMessage() {
+
+                wireMockServer.stubFor(get(anyUrl())
+                                .willReturn(aResponse()
+                                                .withStatus(500)));
+
+                assertThatThrownBy(() -> provider.fetchRate("USD"))
+                                .isInstanceOf(RateProviderException.class)
+                                .hasMessage("Unknown error from provider");
+        }
+
          /**
           * Tests that the {@link FrankFurterExchangeRateProvider#fetchRate(String)} method wraps any {@link RestClientException}
           * that occurs during the API request into a {@link RateProviderException}.Stops the WireMock server to simulate an
