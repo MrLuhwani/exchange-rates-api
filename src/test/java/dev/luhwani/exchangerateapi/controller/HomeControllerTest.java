@@ -11,7 +11,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(HomeController.class)
 @TestPropertySource(properties = {
-        "app.api.base-url=/api/v1/exchange-rate"
+        "app.api.base-url=/api/v1/rates"
 })
 class HomeControllerTest {
 
@@ -27,7 +27,7 @@ class HomeControllerTest {
                 // Adjust "data" if your ApiResponse uses another field name
                 .andExpect(jsonPath("$.data.apiLinks[0].rel").value("rates"))
                 .andExpect(jsonPath("$.data.apiLinks[0].href")
-                        .value("/api/v1/exchange-rate"))
+                        .value("/api/v1/rates"))
                 .andExpect(jsonPath("$.data.apiLinks[0].action")
                         .value("GET"))
                 .andExpect(jsonPath("$.data.apiLinks[0].params")
