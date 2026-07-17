@@ -41,8 +41,7 @@ class GlobalExceptionHandlerTest {
         assertThat(body.success()).isFalse();
         assertThat(body.data()).isNull();
 
-        @SuppressWarnings("unchecked")
-        Map<String, Object> error = (Map<String, Object>) body.errors().get(0);
+        Map<String, Object> error = (Map<String, Object>) body.errors();
         assertThat(error.get("statusCode")).isEqualTo(HttpStatus.BAD_GATEWAY.value());
         assertThat(error.get("message")).isEqualTo("provider exploded");
         assertThat(error.get("path")).isEqualTo("/api/v1/rates");
@@ -59,9 +58,8 @@ class GlobalExceptionHandlerTest {
         ApiResponse<Void> body = response.getBody();
         assertThat(body).isNotNull();
         assertThat(body.success()).isFalse();
-
-        @SuppressWarnings("unchecked")
-        Map<String, Object> error = (Map<String, Object>) body.errors().get(0);
+        assertThat(body.data()).isNull();
+        Map<String, Object> error = (Map<String, Object>) body.errors();
         assertThat(error.get("statusCode")).isEqualTo(HttpStatus.BAD_REQUEST.value());
         assertThat(error.get("message")).isEqualTo("Currency code must be 3 characters long");
         assertThat(error.get("path")).isEqualTo("/api/v1/rates");
@@ -74,7 +72,7 @@ class GlobalExceptionHandlerTest {
         ResponseEntity<ApiResponse<Void>> response = handler
                 .handleRateProviderException(new RateProviderException("x"), request);
 
-        assertThat(response.getBody().errors()).hasSize(1);
+        assertThat(response.getBody().errors()).hasSize(3);
     }
 }
 

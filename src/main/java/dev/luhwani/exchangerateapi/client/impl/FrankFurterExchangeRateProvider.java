@@ -2,6 +2,7 @@ package dev.luhwani.exchangerateapi.client.impl;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -97,8 +98,13 @@ public class FrankFurterExchangeRateProvider implements ExchangeRateProvider {
      * @param target 
      * @return ApiResponse
      */
-    private ApiResponse<FrankfurterRateResponse> convertToApiResponse(FrankfurterRateResponse target) {
-        return ApiResponse.of(target);
+    private ApiResponse<Map<String, Object>> convertToApiResponse(FrankfurterRateResponse target) {
+        Map<String, Object> data = Map.of(
+            "date", target.date(),
+            "base", target.base(),
+            "quote", target.quote(),
+            "rate", target.rate());
+        return ApiResponse.of(data);
     }
 
 }

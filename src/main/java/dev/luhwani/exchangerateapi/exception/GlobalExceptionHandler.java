@@ -1,10 +1,11 @@
 package dev.luhwani.exchangerateapi.exception;
 
-import java.util.List;
+import java.util.HashMap;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
@@ -25,10 +26,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(RateProviderException.class)
     public ResponseEntity<ApiResponse<Void>> handleRateProviderException(RateProviderException ex,
             HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(ApiResponse.failure(List.of(Map.of(
-                "statusCode", HttpStatus.BAD_GATEWAY.value(),
-                "message", ex.getMessage(),
-                "path", request.getRequestURI()))));
+        return buildErrorResponse(HttpStatus.BAD_GATEWAY, ex.getMessage(), request);
     }
 
     /**
@@ -37,9 +35,25 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     public ResponseEntity<ApiResponse<Void>> handleIllegalArgumentException(IllegalArgumentException ex,
             HttpServletRequest request) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(ApiResponse.failure(List.of(Map.of(
-                "statusCode", HttpStatus.BAD_REQUEST.value(),
-                "message", ex.getMessage(),
-                "path", request.getRequestURI()))));
+        return buildErrorResponse(HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+    @ExceptionHandler(MethodArgumentNotValidException.class)
+    public ResponseEntity<ApiResponse<Void>> handleMethodArgumentNotValidException(MethodArgumentNotValidException ex) {
+        
+        Map<String, Object> response = new HashMap<>();
+        response.put("statusCode", HttpStatus.BAD_REQUEST.value());
+        response.put("customMessage", "Validation failed for one or more fields");
+        ex.getBindingResult().getFieldErrors().forEach(err-> response.put(err.getField(), err.getDefaultMessage()));
+        return ResponseEntity.badRequest().body(ApiResponse.failure(response));
+    }
+
+    /**
+     * Builds a uniform error response for the given status, message and request
+     * path.
+     */
+    private ResponseEntity<ApiResponse<Void>> buildErrorResponse(HttpStatus status, String message,
+            HttpServletRequest request) {
+        return ResponseEntity.status(status)
+                .body(ApiResponse.failure(status.value(), message, request.getRequestURI()));
     }
 }

@@ -1,6 +1,9 @@
 package dev.luhwani.exchangerateapi.service;
 
+import java.math.BigDecimal;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 
 import org.springframework.stereotype.Service;
@@ -38,6 +41,15 @@ public class ExchangeRateService {
         }
         return exchangeRateProvider.fetchRate(currencyA.toUpperCase(), "");
     }
+
+    public ApiResponse<?> calculateRate(ApiResponse<?> response, BigDecimal amount) {
+    Map<String, Object> data = new HashMap<>((Map<String, Object>) response.data());
+    BigDecimal rate = (BigDecimal) data.get("rate");
+    BigDecimal convertedAmount = rate.multiply(amount);
+    data.put("amount", amount);
+    data.put("convertedAmount", convertedAmount);
+    return ApiResponse.of(data);
+}
 
 
     /**

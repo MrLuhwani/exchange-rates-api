@@ -1,7 +1,7 @@
 package dev.luhwani.exchangerateapi.dto;
 
 import java.time.Instant;
-import java.util.List;
+import java.util.Map;
 
 /**
  * 
@@ -13,14 +13,21 @@ public record ApiResponse<T>(
         boolean success,
         Instant timeStamp,
         T data,
-        List<Object> errors) {
+        Map<String, Object> errors) {
 
     public static <T> ApiResponse<T> of(T data) {
         return new ApiResponse<>(true, Instant.now(), data, null);
     }
 
-    public static ApiResponse<Void> failure(List<Object> errors) {
+    public static ApiResponse<Void> failure(Map<String, Object> errors) {
         return new ApiResponse<>(false, Instant.now(), null, errors);
+    }
+
+    public static ApiResponse<Void> failure(int statusCode, String message, String path) {
+        return failure(Map.of(
+                "statusCode", statusCode,
+                "message", message,
+                "path", path));
     }
 
 }

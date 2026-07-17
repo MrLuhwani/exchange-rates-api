@@ -11,7 +11,13 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import dev.luhwani.exchangerateapi.dto.ApiResponse;
+import dev.luhwani.exchangerateapi.dto.ConvertRateRequest;
 import dev.luhwani.exchangerateapi.service.ExchangeRateService;
+import jakarta.validation.Valid;
+
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+
 
 /**
  * 
@@ -50,4 +56,11 @@ public class ExchangeRateController {
         List<ApiResponse<?>> response = exchangeRateService.getRates(fromCurrency, Optional.of(toCurrency));
         return ResponseEntity.ok(response.get(0));
     }
+
+    @PostMapping("/convert")
+    public ResponseEntity<ApiResponse<?>> convertRate(@RequestBody @Valid ConvertRateRequest request) {
+        List<ApiResponse<?>> response = exchangeRateService.getRates(request.fromCurrency(), Optional.of(request.toCurrency()));
+        return ResponseEntity.ok().body(exchangeRateService.calculateRate(response.get(0), request.amount()));
+    }
+    
 }
